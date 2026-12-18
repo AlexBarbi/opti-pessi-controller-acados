@@ -17,7 +17,7 @@ from gait_planner import GaitPlanner
 
 
 
- # Extract values from config.yaml (--config: another robot, e.g. config/go2/config.yaml; --out: another folder)
+ # Extract values from config.yaml (--config: another config.yaml; --out: another folder)
 parser = argparse.ArgumentParser(description="Generate the acados code of the OCP from a config.yaml")
 parser.add_argument("--config", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "config.yaml"))
 parser.add_argument("--out", default=None, help="export folder (default: ../c_generated_code, the one CMake compiles)")

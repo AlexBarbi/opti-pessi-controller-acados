@@ -14,7 +14,7 @@ Scenarios: the four of opti_pessi_interface/scripts/opti_pessi_scenario.py (benc
 the ones used in Gazebo, robot starting at the origin facing +x.
 
 Usage (acados python env, ACADOS_SOURCE_DIR and LD_LIBRARY_PATH set as for model_gen.py):
-  python3 closed_loop.py --config ../config/go2/config.yaml --build [--scenarios 1 2 3 4] [--plot DIR]
+  python3 closed_loop.py --config ../config/config.yaml --build [--scenarios 1 2 3 4] [--plot DIR]
   --build regenerates and compiles the solver of --config into --code-dir (default /tmp/acados_closed_loop/<name>),
   without it the solver already in --code-dir is loaded.
   --set section.key=value overrides config.yaml (e.g. --set limits.dt_min=0.16); weights and limits need --build.

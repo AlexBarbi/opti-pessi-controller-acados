@@ -1,8 +1,0 @@
-# config/explore.yaml for the Go2: params_file of load_controller_launch.xml (robot_type:=go2)
-acados_legged_controller:
-  ros__parameters:
-    lipmConfigFile: go2/config.yaml
-    taskFile: go2/task.info
-    referenceFile: go2/reference.info
-    simulatedObstacles: false
-    useGoalYaw: true

@@ -119,7 +119,6 @@ controller_interface::CallbackReturn AcadosLeggedController::on_init(){
     bool verbose = true;
 
     // CONFIG: empty paths use the installed files, relative paths are relative to the installed config folder
-    // (config/go2/params.yaml: lipmConfigFile go2/config.yaml)
     const std::string configDir = ament_index_cpp::get_package_share_directory("acados_legged_controller") + "/config/";
     auto resolve = [&configDir](const std::string& path, const std::string& fallback) {
         if (path.empty()) return configDir + fallback;

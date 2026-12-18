@@ -253,33 +253,3 @@ gz topic -e -t /stats -n 1
 
 Il numero di ostacoli non può superare `N_OBS_MAX`. Modificare `N_OBS_MAX` richiede `model_gen.py`.
 
-## Go2
-
-Il solver è compilato dentro il controller, un robot alla volta: `c_generated_code` è quello dell'Aliengo,
-`c_generated_code_go2` quello del Go2 (`config/go2/config.yaml`, valori e tuning nell'intestazione del file).
-
-```bash
-# Genera il solver del Go2 e compila con quello
-cd ~/ranav_ws/src/legged_control/acados_legged_controller/scripts
-LD_LIBRARY_PATH=$ACADOS_SOURCE_DIR/lib python3 model_gen.py --config ../config/go2/config.yaml --out ../c_generated_code_go2
-cd ~/ranav_ws
-colcon build --symlink-install --packages-select acados_legged_controller --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo -DACADOS_GENERATED_DIR=c_generated_code_go2
-
-# Simulazione (headless) e controller
-SHARE=$(ros2 pkg prefix --share acados_legged_controller)
-ros2 launch legged_unitree_description empty_world_launch.xml robot_type:=go2 camera:=false lidar:=false \
-  controllers_yaml:=$SHARE/config/go2/ros2_controllers.yaml
-ros2 launch acados_legged_controller load_controller_launch.xml robot_type:=go2 camera:=false lidar:=false \
-  params_file:=$SHARE/config/go2/explore.yaml
-ros2 run opti_pessi_interface opti_pessi_scenario.py 4
-```
-
-Per tornare all'Aliengo: ricompila con `-DACADOS_GENERATED_DIR=c_generated_code`.
-
-Prima di Gazebo, `scripts/closed_loop.py` prova un config sul LIP (stessa logica MPC del controller, scenari S1-S4 di
-`opti_pessi_scenario.py` più uno con l'ostacolo sulla retta):
-
-```bash
-python3 closed_loop.py --config ../config/go2/config.yaml --build --delay 0.02 --plot /tmp/plots
-python3 closed_loop.py --config ../config/go2/config.yaml --build --set limits.v_min_x=0.3 --scenarios 4
-```
