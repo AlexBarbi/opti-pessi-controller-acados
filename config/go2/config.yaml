@@ -17,6 +17,8 @@ robot:
   Iz: 0.53                      # kg/m^2, about the vertical axis at the stand posture, URDF with sensors
   off_x: 0.1934                 # m, leg_offset_x
   off_y: 0.138                  # m, leg_offset_y + thigh_offset = 0.142, scaled as the Aliengo (0.134 of 0.1378)
+  body_half_length: 0.1881      # m, half length of the body box of the obstacle constraints (URDF trunk 0.3762)
+  body_half_width: 0.164        # m, half width of the body box: hips 0.138 + the 0.026 of the Aliengo (0.16 of 0.134)
   mu: 0.6                       # Gazebo foot mu and go2/task.info frictionConeTask (Aliengo 0.8)
   max_ext_sq: 0.0454            # (0.213 m)^2: Aliengo 0.25 m scaled by the leg length 0.213 / 0.25
   x_init: [-0.8, -0.5]          # m
@@ -59,6 +61,8 @@ simulation:
   goal_tolerance: 0.15          # m, WALK -> STANCE when closer than this to c_target
   feet_tolerance: 0.035         # m, stop at the goal only every foot is this close to its nominal footholds under the hip
   max_settle_steps: 6           # number of steps at the goal waiting fot he feet, then stop anyway
+  hessian_approx: "EXACT"       # as config/config.yaml (Aliengo)
+  qp_iter_max: 50               # as config/config.yaml (Aliengo)
   theta_target: 0.0             # rad, goal yaw at start (then the orientation of /goal_pose)
   max_iter: 2
 
@@ -75,12 +79,18 @@ heading:
 # Radius and speed bound per class of legged_controllers/msg/Obstacle (same values of task.info obstacleTypes):
 # the topic carries only class and position
 obstacle_types:
-  human: {radius: 0.2, y_dot_max: 1.0}
-  car: {radius: 2.4, y_dot_max: 2.0}
+  human: {radius: 0.2, y_dot_max: 1.0, a_max: 1.0}
+  car: {radius: 2.4, y_dot_max: 2.0, a_max: 3.0}
 
 
 obstacles:
   N_OBS_MAX: 3
+  margin_kind: "support"        # as config/config.yaml (Aliengo): regenerate the solver after a change
+  safety_factor: 1.0
+  hard_corners: false
+  corner_penalty: 1.0e+5
+  pos_uncertainty: 0.00          # m
+  vel_uncertainty: 0.0           # m/s
   obs_pos_init: [0.1, 1.0]      # m
   r_obs: 0.2                    # m
   speed: 0.5                    # m/s
@@ -90,7 +100,7 @@ obstacles:
   obs_type: "random"            # static, dynamic, adversarial, circular, random
   obs_center: [1.0, 0.2]        # m
   instances:
-    - {type: "adversarial", pos: [0.3, 0.8], r_obs: 0.2, speed: 0.2, y_dot_max: 1.0}
+    - {type: "adversarial", pos: [0.3, 0.8], r_obs: 0.2, speed: 0.2, y_dot_max: 1.0, a_max: 1.0}
   random:
     count: 0                    # 0 = 0ff
     seed: 42
@@ -98,6 +108,7 @@ obstacles:
     r_range: [0.1, 0.4]         # m
     speed_range: [0.5, 0.8]     # m/s
     y_dot_max: 1.0              # m/s, never lower than highest speed
+    a_max: 1.0                  # m/s^2
 
 
 # CoM, orientation and swing-foot gains are those of OptiPessiWbc in task.info (optiPessiWbc, swingLegTask)
