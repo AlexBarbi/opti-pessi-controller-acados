@@ -118,17 +118,16 @@ controller_interface::CallbackReturn AcadosLeggedController::on_init(){
     std::string lipmConfigFile = node->get_parameter("lipmConfigFile").as_string();
     bool verbose = true;
 
-    // CONFIG: empty paths use the installed files
+    // CONFIG: empty paths use the installed files, relative paths are relative to the installed config folder
+    // (config/go2/params.yaml: lipmConfigFile go2/config.yaml)
     const std::string configDir = ament_index_cpp::get_package_share_directory("acados_legged_controller") + "/config/";
-    if (taskFile.empty()){
-        taskFile = configDir + "task.info";
-    }
-    if (referenceFile.empty()){
-        referenceFile = configDir + "reference.info";
-    }
-    if (lipmConfigFile.empty()){
-        lipmConfigFile = configDir + "config.yaml";
-    }
+    auto resolve = [&configDir](const std::string& path, const std::string& fallback) {
+        if (path.empty()) return configDir + fallback;
+        return path.front() == '/' ? path : configDir + path;
+    };
+    taskFile = resolve(taskFile, "task.info");
+    referenceFile = resolve(referenceFile, "reference.info");
+    lipmConfigFile = resolve(lipmConfigFile, "config.yaml");
 
     // CONFIG: load config.yaml
     try{

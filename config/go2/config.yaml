@@ -1,0 +1,111 @@
+# Unitree Go2: config/config.yaml (Aliengo) with the Go2 model.
+# Lengths and mass from the Go2 URDF (legged_unitree_description/urdf/go2), as legged_controllers/config/go2/opti_pessi_task.info.
+# Times and speeds: the Aliengo values times sqrt(h_go2 / h_aliengo) = sqrt(0.30 / 0.38) = 0.889, so dt * omega and the
+# Froude number stay the same (omega 5.08 -> 5.72).
+# Generate the solver from this file (it is compiled into c_generated_code, one robot at a time):
+#   python3 scripts/model_gen.py --config config/go2/config.yaml
+# and pass it to the controller as lipmConfigFile (launch with robot_type:=go2).
+# Tuned 2026-12-04: closed loop (scripts/closed_loop.py, S1-S5, 20-30 ms solve delay) then Gazebo (headless,
+# camera/lidar off, opti_pessi_scenario.py 1-4): goal in S1 14.5 s, S2 25.4 s, S3 16.2 s, S4 17.0 s (twice), no solver
+# failure, roll/pitch below 0.07 rad. With v_min_x 1.33 (the Froude-scaled Aliengo 1.5) the antagonist of S4 pushed the
+# robot backwards at its own speed for 120 s (58 m from the goal, no fall): 0.44 is the Aliengo 0.5 the tested solver had.
+# dt 0.16-0.24 is 1-2 s faster in S3/S4 but drops the base to 0.278 m with 0.12 rad roll/pitch in S3: not taken.
+robot:
+  h_com: 0.30                   # m, LIP height (go2/reference.info comHeight)
+  g: 9.81                       # m/s^2
+  m: 15.329                     # kg, URDF with camera and lidar (15.027 without)
+  Iz: 0.53                      # kg/m^2, about the vertical axis at the stand posture, URDF with sensors
+  off_x: 0.1934                 # m, leg_offset_x
+  off_y: 0.138                  # m, leg_offset_y + thigh_offset = 0.142, scaled as the Aliengo (0.134 of 0.1378)
+  mu: 0.6                       # Gazebo foot mu and go2/task.info frictionConeTask (Aliengo 0.8)
+  max_ext_sq: 0.0454            # (0.213 m)^2: Aliengo 0.25 m scaled by the leg length 0.213 / 0.25
+  x_init: [-0.8, -0.5]          # m
+  theta_init: 0.0               # rad
+  leg_length: 0.213             # m, thigh and calf
+  foot_radius: 0.022            # m, same as URDF
+
+
+
+limits:
+  dt_min: 0.18                  # sec (Aliengo 0.2)
+  dt_max: 0.27                  # sec (Aliengo 0.3)
+  theta_dot_max: 0.8            # rad/sec
+  v_max_x: 1.33                 # m/s (Aliengo 1.5)
+  v_min_x: 0.44                 # m/s, backwards (Aliengo solver 0.5; 1.33 gets pushed away by the S4 antagonist)
+  v_max_y: 0.40                 # m/s (Aliengo 0.45)
+  alpha_min: 0.1                #
+  alpha_max: 0.9                #
+  tau_max_hip: 23.7             # Nm, HAA and HFE, go2/task.info torqueLimitsTask
+  tau_max_knee: 45.43           # Nm, KFE
+
+ocp_weights:
+  tracking_xy: 10.0
+  vel_alignment: 10.0
+  vel_xy: 5.0
+  time_weight: 0.000001
+  yaw_rate: 1.0
+  anti_skating: 10.0
+  posture: 10000.0              # 1e4
+  alpha_weight: 1.0
+  dt_weight: 0.001              # 1e-3
+  heading_goal: 20.0            # theta -> theta_goal close to the goal (cos/sin error, no wrap at +-pi)
+
+simulation:
+  N_horizon: 6
+  sim_steps: 300
+  step_per_phase: 1
+  c_target: [10.0, -2.0]        # m
+  max_lookahead: 10.0           # m
+  goal_tolerance: 0.15          # m, WALK -> STANCE when closer than this to c_target
+  feet_tolerance: 0.035         # m, stop at the goal only every foot is this close to its nominal footholds under the hip
+  max_settle_steps: 6           # number of steps at the goal waiting fot he feet, then stop anyway
+  theta_target: 0.0             # rad, goal yaw at start (then the orientation of /goal_pose)
+  max_iter: 2
+
+# Heading: far from the goal face the velocity (goes around the obstacles looking where it walks),
+# close to the goal reach the goal yaw. Blend per MPC node on the predicted distance from the goal
+heading:
+  blend_dist: [0.4, 1.2]        # m, [d_near, d_far]: only goal yaw below d_near, only velocity above d_far
+  yaw_tolerance: 0.10           # rad, WALK -> STANCE only if also the yaw error is below this
+  path_weight: 0.4              # 0...1, far from the goal: share of the heading cost that holds the yaw on the direction to the goal
+
+
+
+# Obstacles
+# Radius and speed bound per class of legged_controllers/msg/Obstacle (same values of task.info obstacleTypes):
+# the topic carries only class and position
+obstacle_types:
+  human: {radius: 0.2, y_dot_max: 1.0}
+  car: {radius: 2.4, y_dot_max: 2.0}
+
+
+obstacles:
+  N_OBS_MAX: 3
+  obs_pos_init: [0.1, 1.0]      # m
+  r_obs: 0.2                    # m
+  speed: 0.5                    # m/s
+  y_dot_max: 1.0                # m/s
+  top_pos_dyn: [0.1, 1.0]       # m
+  bot_pos_dyn: [0.1, -1.0]      # m
+  obs_type: "random"            # static, dynamic, adversarial, circular, random
+  obs_center: [1.0, 0.2]        # m
+  instances:
+    - {type: "adversarial", pos: [0.3, 0.8], r_obs: 0.2, speed: 0.2, y_dot_max: 1.0}
+  random:
+    count: 0                    # 0 = 0ff
+    seed: 42
+    bounds: [2.0, 9.0, -2.0, 2.0]
+    r_range: [0.1, 0.4]         # m
+    speed_range: [0.5, 0.8]     # m/s
+    y_dot_max: 1.0              # m/s, never lower than highest speed
+
+
+# CoM, orientation and swing-foot gains are those of OptiPessiWbc in task.info (optiPessiWbc, swingLegTask)
+controller:
+  standup_duration: 2.0         # sec
+  kp_stand: 100.0               # joint PD of STAND_UP, faded out over stance_blend (Aliengo 150, mass ratio 0.68)
+  kd_stand: 3.0                 # (Aliengo 4)
+  kd_wbc: 3.0                   # joint damping with the WBC torques, all joints (OptiPessiController, also on Go2)
+  stance_blend: 1.0             # sec
+  swing_height: 0.07            # m (Aliengo 0.08)
+  com_height: 0.30              # m, whole-body CoM height of STAND_UP, STANCE and WALK: base at ~0.32

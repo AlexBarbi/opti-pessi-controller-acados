@@ -3,3 +3,4 @@ __pycache__/
 c_generated_code/**/*.o
 c_generated_code/*.o
 c_generated_code/*.so
+c_generated_code_*/

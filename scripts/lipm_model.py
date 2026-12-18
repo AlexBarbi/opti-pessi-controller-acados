@@ -47,6 +47,7 @@ def create_lipm_ocp(
         theta_target=0.0,
         x_init=np.zeros(22),
         export_dir=None,
+        build=True
     ) -> AcadosOcpSolver:
  
     #### CONFIGURATION ####
@@ -574,4 +575,5 @@ def create_lipm_ocp(
         json_file = os.path.join(export_dir, 'acados_ocp.json')
     ocp.code_export_directory = export_dir
 
-    return AcadosOcpSolver(ocp, json_file=json_file)
+    # build=False: load the solver already compiled in export_dir
+    return AcadosOcpSolver(ocp, json_file=json_file, build=build, generate=build)

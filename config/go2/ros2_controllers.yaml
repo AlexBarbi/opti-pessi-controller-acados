@@ -1,0 +1,33 @@
+# config/ros2_controllers.yaml for the Go2: controllers_yaml of the Gazebo launch (robot xacro), e.g.
+#   ros2 launch legged_unitree_description empty_world_launch.xml robot_type:=go2 camera:=false lidar:=false \
+#     controllers_yaml:=$(ros2 pkg prefix --share acados_legged_controller)/config/go2/ros2_controllers.yaml
+controller_manager:
+  ros__parameters:
+    update_rate: 400  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    imu_sensor_broadcaster:
+      type: imu_sensor_broadcaster/IMUSensorBroadcaster
+
+    acados_legged_controller:
+      type: legged/AcadosLeggedController
+
+imu_sensor_broadcaster:
+  ros__parameters:
+    sensor_name: base_imu
+    frame_id: base_imu
+
+# Relative paths: relative to share/acados_legged_controller/config. The solver compiled in must be the Go2 one
+# (c_generated_code_go2, see config/go2/config.yaml)
+acados_legged_controller:
+  ros__parameters:
+    urdfFile: /tmp/legged_control/go2.urdf   # written by the world launch (generate_urdf.sh)
+    lipmConfigFile: go2/config.yaml
+    taskFile: go2/task.info
+    referenceFile: go2/reference.info
+    obstaclesFromTopic: true        # false: obstacles of config.yaml simulated in controller
+    obstaclesTopic: /opti_pessi/obstacles
+    obstaclesTimeout: 0.5           # s
+    obstaclesMaxAge: 0.0            # s

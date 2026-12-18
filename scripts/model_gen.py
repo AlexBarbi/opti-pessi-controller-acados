@@ -1,3 +1,4 @@
+import argparse
 import os
 import yaml
 import numpy as np
@@ -16,9 +17,14 @@ from gait_planner import GaitPlanner
 
 
 
- # Extract values from config.yaml
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "config.yaml"), "r") as file:
+ # Extract values from config.yaml (--config: another robot, e.g. config/go2/config.yaml; --out: another folder)
+parser = argparse.ArgumentParser(description="Generate the acados code of the OCP from a config.yaml")
+parser.add_argument("--config", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "config.yaml"))
+parser.add_argument("--out", default=None, help="export folder (default: ../c_generated_code, the one CMake compiles)")
+args = parser.parse_args()
+with open(args.config, "r") as file:
     config = yaml.safe_load(file)
+print(f"Config: {os.path.abspath(args.config)}")
 
 
 
@@ -63,7 +69,8 @@ solver = create_lipm_ocp(
     N=cfg.simulation.N_horizon, 
     c_target=cfg.simulation.c_target, 
     theta_target=cfg.simulation.theta_target,
-    x_init=X_aug
+    x_init=X_aug,
+    export_dir=args.out
 )
 
 
